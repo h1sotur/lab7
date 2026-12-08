@@ -1,6 +1,7 @@
 const express = require('express');
 const formsRouter = require('./routes/forms');
 const { createItemsRouter } = require('./routes/items');
+const { createPhotoRouter } = require('./routes/photo');
 const { notFound, errorHandler } = require('./middleware');
 
 function createApp(photoDir) {
@@ -11,6 +12,7 @@ function createApp(photoDir) {
 
   app.use('/', formsRouter);
   app.use('/', createItemsRouter(photoDir));
+  app.use('/', createPhotoRouter(photoDir));
 
   // 404 і помилки: в кінці, після маршрутів
   app.use(notFound);
