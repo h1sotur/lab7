@@ -30,8 +30,6 @@ paths:
             text/html:
               schema:
                 type: string
-        '500':
-          $ref: '#/components/responses/InternalError'
   /SearchForm.html:
     get:
       tags: [Forms]
@@ -44,8 +42,6 @@ paths:
             text/html:
               schema:
                 type: string
-        '500':
-          $ref: '#/components/responses/InternalError'
   /register:
     post:
       tags: [Inventory]
