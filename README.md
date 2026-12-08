@@ -44,6 +44,7 @@
 
 - Swagger UI: `http://localhost:3000/docs` (будується з `openapi.yaml`).
 - Форми: `http://localhost:3000/RegisterForm.html`, `http://localhost:3000/SearchForm.html`.
+- Колекція Postman: `collection.json` (File → Import). Адреса сервера задана змінною колекції `baseUrl`. Файли для завантаження лежать у `test-files`; щоб Postman їх знайшов, у Settings → General → Working directory треба вказати корінь репозиторію. Папки запускаються по черзі (Run collection); папку «500» — після `docker compose stop db`.
 
 ## Зупинка
 
