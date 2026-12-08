@@ -78,6 +78,29 @@ function createItemsRouter(photoDir) {
     })
     .all(methodNotAllowed('POST'));
 
+  router
+    .route('/inventory')
+    .get(async (req, res) => {
+      const rows = await db.any('SELECT * FROM items ORDER BY id');
+      res.json(rows.map(toItem));
+    })
+    .all(methodNotAllowed('GET', 'HEAD'));
+
+  router
+    .route('/inventory/:id')
+    .get(async (req, res) => {
+      const id = parseId(req.params.id);
+      if (!id) {
+        return res.status(400).json({ error: 'id має бути цілим додатним числом' });
+      }
+      const row = await db.oneOrNone('SELECT * FROM items WHERE id = $1', [id]);
+      if (!row) {
+        return res.status(404).json({ error: 'Річ не знайдено' });
+      }
+      res.json(toItem(row));
+    })
+    .all(methodNotAllowed('GET', 'HEAD'));
+
   return router;
 }
 
