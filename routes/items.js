@@ -1,0 +1,84 @@
+const express = require('express');
+const db = require('../db');
+const { upload, detectImage, savePhoto, removePhoto } = require('../photos');
+const { methodNotAllowed } = require('../middleware');
+
+const MAX_NAME_LENGTH = 200;
+const ID_RE = /^[1-9][0-9]{0,9}$/;
+const MAX_ID = 2147483647; // найбільше значення INTEGER у PostgreSQL
+
+// id з шляху чи форми: ціле додатне число, інакше null
+function parseId(value) {
+  if (typeof value !== 'string' || !ID_RE.test(value)) return null;
+  const id = Number(value);
+  return id <= MAX_ID ? id : null;
+}
+
+// назва обов'язкова: рядок, не з самих пробілів, до 200 символів
+function checkName(value) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    return 'Назва (inventory_name) обов\'язкова';
+  }
+  if (value.trim().length > MAX_NAME_LENGTH) {
+    return `Назва (inventory_name) має містити до ${MAX_NAME_LENGTH} символів`;
+  }
+  return null;
+}
+
+function checkDescription(value) {
+  return typeof value === 'string' ? null : 'Опис (description) має бути рядком';
+}
+
+// рядок бази -> об'єкт відповіді Item; поля photo_file і photo_type клієнту не показуються
+function toItem(row) {
+  return {
+    id: row.id,
+    inventory_name: row.name,
+    description: row.description,
+    photo_url: row.photo_file ? `/inventory/${row.id}/photo` : null,
+  };
+}
+
+function createItemsRouter(photoDir) {
+  const router = express.Router();
+
+  router
+    .route('/register')
+    .post(upload.single('photo'), async (req, res) => {
+      if (!req.is('multipart/form-data')) {
+        return res.status(400).json({ error: 'Очікується тіло multipart/form-data' });
+      }
+      const { inventory_name: name, description = '' } = req.body;
+      const problem = checkName(name) || checkDescription(description);
+      if (problem) {
+        return res.status(400).json({ error: problem });
+      }
+
+      // фото необов'язкове: порожнє поле файлу multer пропускає, req.file не буде
+      let photo = null;
+      if (req.file) {
+        const image = detectImage(req.file.buffer);
+        if (!image) {
+          return res.status(400).json({ error: 'Фото має бути зображенням JPEG, PNG, GIF або WebP' });
+        }
+        photo = { file: await savePhoto(photoDir, req.file.buffer, image.ext), type: image.type };
+      }
+
+      try {
+        const row = await db.one(
+          'INSERT INTO items (name, description, photo_file, photo_type) VALUES ($1, $2, $3, $4) RETURNING *',
+          [name.trim(), description, photo?.file ?? null, photo?.type ?? null]
+        );
+        res.status(201).location(`/inventory/${row.id}`).json(toItem(row));
+      } catch (err) {
+        // річ не збереглася — файл без запису в базі не потрібен
+        if (photo) await removePhoto(photoDir, photo.file);
+        throw err;
+      }
+    })
+    .all(methodNotAllowed('POST'));
+
+  return router;
+}
+
+module.exports = { createItemsRouter, parseId, toItem };
