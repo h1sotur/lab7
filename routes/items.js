@@ -144,7 +144,20 @@ function createItemsRouter(photoDir) {
       }
       res.json(toItem(row));
     })
-    .all(methodNotAllowed('GET', 'HEAD', 'PATCH'));
+    .delete(async (req, res) => {
+      const id = parseId(req.params.id);
+      if (!id) {
+        return res.status(400).json({ error: 'id має бути цілим додатним числом' });
+      }
+      const row = await db.oneOrNone('DELETE FROM items WHERE id = $1 RETURNING photo_file', [id]);
+      if (!row) {
+        return res.status(404).json({ error: 'Річ не знайдено' });
+      }
+      // разом із річчю видаляється і її фото
+      await removePhoto(photoDir, row.photo_file);
+      res.sendStatus(204);
+    })
+    .all(methodNotAllowed('GET', 'HEAD', 'PATCH', 'DELETE'));
 
   return router;
 }
