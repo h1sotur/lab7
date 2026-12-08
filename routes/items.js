@@ -29,6 +29,31 @@ function checkDescription(value) {
   return typeof value === 'string' ? null : 'Опис (description) має бути рядком';
 }
 
+const PATCH_FIELDS = ['inventory_name', 'description'];
+
+// тіло PATCH: JSON-об'єкт лише з inventory_name та/або description
+function checkPatch(req) {
+  const body = req.body;
+  if (!req.is('application/json') || !body || typeof body !== 'object' || Array.isArray(body)) {
+    return "Тіло запиту має бути JSON-об'єктом (Content-Type: application/json)";
+  }
+  const extra = Object.keys(body).filter((key) => !PATCH_FIELDS.includes(key));
+  if (extra.length > 0) {
+    return `Недозволені поля: ${extra.join(', ')} (змінювати можна лише inventory_name і description)`;
+  }
+  if (body.inventory_name === undefined && body.description === undefined) {
+    return 'Потрібно передати inventory_name та/або description';
+  }
+  if (body.inventory_name !== undefined) {
+    const problem = checkName(body.inventory_name);
+    if (problem) return problem;
+  }
+  if (body.description !== undefined) {
+    return checkDescription(body.description);
+  }
+  return null;
+}
+
 // рядок бази -> об'єкт відповіді Item; поля photo_file і photo_type клієнту не показуються
 function toItem(row) {
   return {
@@ -99,7 +124,27 @@ function createItemsRouter(photoDir) {
       }
       res.json(toItem(row));
     })
-    .all(methodNotAllowed('GET', 'HEAD'));
+    .patch(async (req, res) => {
+      const id = parseId(req.params.id);
+      if (!id) {
+        return res.status(400).json({ error: 'id має бути цілим додатним числом' });
+      }
+      const problem = checkPatch(req);
+      if (problem) {
+        return res.status(400).json({ error: problem });
+      }
+      // поле, якого немає в тілі, передається як null, і COALESCE залишає старе значення
+      const { inventory_name: name, description } = req.body;
+      const row = await db.oneOrNone(
+        'UPDATE items SET name = COALESCE($1, name), description = COALESCE($2, description) WHERE id = $3 RETURNING *',
+        [name?.trim() ?? null, description ?? null, id]
+      );
+      if (!row) {
+        return res.status(404).json({ error: 'Річ не знайдено' });
+      }
+      res.json(toItem(row));
+    })
+    .all(methodNotAllowed('GET', 'HEAD', 'PATCH'));
 
   return router;
 }

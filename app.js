@@ -6,6 +6,9 @@ const { notFound, errorHandler } = require('./middleware');
 function createApp(photoDir) {
   const app = express();
 
+  // JSON-тіло для PATCH; multipart/form-data розбирає multer лише в маршрутах, які приймають файли
+  app.use(express.json());
+
   app.use('/', formsRouter);
   app.use('/', createItemsRouter(photoDir));
 
