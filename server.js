@@ -2,8 +2,8 @@ require('dotenv').config({ quiet: true });
 const fs = require('node:fs');
 const path = require('node:path');
 const { program, InvalidArgumentError } = require('commander');
-const express = require('express');
 const db = require('./db');
+const createApp = require('./app');
 
 function parsePort(value) {
   const port = Number(value);
@@ -28,11 +28,7 @@ const photoDir = path.resolve(program.opts().dir);
 // директорію, якої ще немає, створюємо під час запуску
 fs.mkdirSync(photoDir, { recursive: true });
 
-const app = express();
-
-app.use((req, res) => {
-  res.status(404).json({ error: 'Маршрут не знайдено' });
-});
+const app = createApp(photoDir);
 
 async function start() {
   // перевіряємо з'єднання з базою до того, як приймати запити
