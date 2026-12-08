@@ -34,6 +34,17 @@
 | `-p, --port <port>` | порт сервера | `SERVER_PORT` |
 | `-d, --dir <path>` | директорія для файлів фото (створюється, якщо її немає) | `PHOTO_DIR` |
 
+## Розробка і відлагодження
+
+- Сервер у контейнері запускається через `nodemon` (залежність для розробки). Код підключено в контейнер прив'язаним томом, тому після збереження файлу сервер перезапускається сам, без перезбирання образу. На Windows зміни відстежуються опитуванням (`legacyWatch` у `nodemon.json`).
+- Інспектор Node.js слухає порт `9229` (лише `127.0.0.1`). У Chrome відкрити `chrome://inspect`, натиснути **Open dedicated DevTools for Node** і додати з'єднання `localhost:9229`.
+- Після зміни `package.json` образ треба перезібрати з оновленням тому `node_modules`: `docker compose up --build -V`.
+
+## Документація і тестування
+
+- Swagger UI: `http://localhost:3000/docs` (будується з `openapi.yaml`).
+- Форми: `http://localhost:3000/RegisterForm.html`, `http://localhost:3000/SearchForm.html`.
+
 ## Зупинка
 
 - `docker compose down` зупиняє контейнери; дані бази (том `db-data`) і фото (том `photos`) зберігаються.

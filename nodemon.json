@@ -1,0 +1,6 @@
+{
+  "watch": ["*.js", "routes", "public", "openapi.yaml"],
+  "ext": "js,json,yaml,html",
+  "legacyWatch": true,
+  "delay": 500
+}

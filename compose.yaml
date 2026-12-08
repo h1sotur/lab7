@@ -3,17 +3,25 @@ services:
     build:
       context: .
     env_file: ./.env
-    # значення з .env передаються програмі як аргументи командного рядка
+    # значення з .env передаються програмі як аргументи командного рядка;
+    # nodemon перезапускає сервер після зміни файлів, --inspect вмикає інспектор Node.js
     command:
       [
-        "node", "server.js",
+        "node_modules/.bin/nodemon", "--inspect=0.0.0.0:9229",
+        "server.js",
         "--host", "${SERVER_HOST}",
         "--port", "${SERVER_PORT}",
         "--dir", "${PHOTO_DIR}",
       ]
     ports:
       - ${SERVER_PORT}:${SERVER_PORT}
+      # інспектор доступний лише з цього комп'ютера
+      - 127.0.0.1:9229:9229
     volumes:
+      # код з диска підключено в контейнер: зміна файлу одразу видна nodemon
+      - .:/usr/src/app
+      # node_modules лишаються з образу, а не з диска
+      - /usr/src/app/node_modules
       - photos:${PHOTO_DIR}
     depends_on:
       db:

@@ -4,7 +4,8 @@
   "description": "Сервіс інвентаризації на Express.js 5 і PostgreSQL",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "dev": "nodemon --inspect server.js"
   },
   "author": "Максим Савчук",
   "license": "ISC",
